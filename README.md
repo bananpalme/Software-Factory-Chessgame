@@ -8,6 +8,8 @@ The product the factory builds is a chess game in the browser, in `chess/`.
 
 ## Repository layout
 
+# LALALALAL
+
 ```
 ├── .github/           issue template (sets the Ideas label) and pull request template
 ├── chess/             the product: chess in the browser, built by the factory
