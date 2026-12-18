@@ -55,6 +55,14 @@ h1 {
 .square.light { background: #f0d9b5; }
 .square.dark  { background: #b58863; }
 
+.square { cursor: pointer; }
+.square.selected { box-shadow: inset 0 0 0 4px #2e7dd7; }
+
+.status {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
 .piece {
   font-size: calc(var(--size) / 8 * 0.8);
   line-height: 1;
