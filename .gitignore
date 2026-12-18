@@ -16,6 +16,7 @@ venv/
 # Secrets and local config: never commit tokens or API keys
 .env
 .env.*
+!.env.example
 *.local.json
 .claude/settings.local.json
 

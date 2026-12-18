@@ -65,3 +65,11 @@ STATUS: STUCK: <what went wrong>
 - `DONE`: the pull request is open (or updated) and the tests pass.
 - `QUESTION`: you need an answer from the owner before you can go on.
 - `STUCK`: you cannot finish, for example because tests keep failing or a tool does not work.
+
+## When started by the runner
+
+You are started by the runner (basic B) when your prompt says so. Everything above applies, except:
+
+- Commit your work, but **do not push and do not open a pull request**. The runner pushes, and the factory opens the pull request.
+- You cannot ask in a session. If you need an answer, commit what you have and end with `STATUS: QUESTION: <one clear question>`. The owner answers on the issue, and you are started again on the same branch. Read the issue again then, because the owner's answer is a comment after the specification.
+- For `STATUS: DONE`, write the pull request description just before the status line, between the lines `<!-- pr-summary -->` and `<!-- /pr-summary -->`. Follow `.github/pull_request_template.md`, but leave out `Closes #N`: the factory adds it.
