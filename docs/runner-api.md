@@ -164,7 +164,7 @@ W3 gets the same `mode` setting. In basic B it **skips its `Building → Your QA
 | Who | Token | Permissions |
 |---|---|---|
 | n8n | existing fine-grained token (design §7) | Issues read/write, Pull requests read/write, Contents **read-only** |
-| runner | a **second** fine-grained token, only this repository, stored in `runner/.env` | Contents **read/write** (to push `issue-N`), Issues read-only (the agent runs `gh issue view`), Metadata read-only |
+| runner | a **second** fine-grained token, only this repository, stored in `runner/.env` | Contents **read/write** (to push `issue-N`), Issues read-only (the agent runs `gh issue view`), Pull requests read-only (`gh issue view` may look up linked pull requests), Metadata read-only |
 | n8n → runner | `X-Runner-Token` shared secret | — |
 
 The ruleset on `main` applies to the runner's token too: it can push `issue-N` but never `main`.
