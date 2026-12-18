@@ -1,0 +1,483 @@
+{
+  "name": "W1 Refine",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 3
+            }
+          ]
+        }
+      },
+      "id": "4a5df71a-512c-5b8f-8de0-fc37e86ad022",
+      "name": "Every 3 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4366a688-ea78-5ba9-9117-059abfce9fa4",
+              "name": "owner",
+              "value": "bananpalme",
+              "type": "string"
+            },
+            {
+              "id": "78d3f4ea-6ec9-5e73-b4bc-e71947999dda",
+              "name": "repo",
+              "value": "Software-Factory-Chessgame",
+              "type": "string"
+            },
+            {
+              "id": "0d42939a-3cf4-54d6-a8e9-6554c9642ba7",
+              "name": "allowedUser",
+              "value": "bananpalme",
+              "type": "string"
+            },
+            {
+              "id": "578c18cb-8971-5969-975f-392dd5909eca",
+              "name": "openaiModel",
+              "value": "SET-YOUR-MODEL",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dfaac934-589d-51f3-a72e-d84fde5adfe8",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "notes": "The only node to edit: repository, the GitHub user whose issues the factory accepts, and the OpenAI model.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0cdcbd9-5795-55d2-b5f9-e3b66bfbab10",
+      "name": "Get open issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "sort",
+              "value": "created"
+            },
+            {
+              "name": "direction",
+              "value": "desc"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d32d7d2d-95c2-590e-b57d-c9b591add9f9",
+      "name": "Get recent comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/contents/factory/prompts/refine.md",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ref",
+              "value": "main"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "2c381659-34f1-5ae8-be4c-228c8befe51b",
+      "name": "Get refine prompt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// W1 \"Pick work\": decides which issues to refine in this run (docs/design.md §3).\n// Input: the results of \"Get open issues\", \"Get recent comments\" and \"Get refine prompt\".\n// Output: one item per issue to refine, with the labels to keep and the OpenAI request.\n\nconst cfg = $('Config').first().json;\nconst owner = String(cfg.allowedUser).toLowerCase();\n\nconst BOT = '<!-- factory-bot -->';\nconst SPEC = '<!-- factory-spec -->';\nconst FOOTER_START = '\\n---\\n_Factory:'; // start of the footer W1 adds to its own comments\n\nconst STATE_LABELS = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n  'Waiting for you', 'Stuck', 'Your QA', 'Done'];\nconst LATER_STATES = ['Approved', 'Building', 'Waiting for you', 'Stuck', 'Your QA', 'Done'];\n\nconst prompt = $('Get refine prompt').first().json.data;\nif (!prompt || !prompt.trim()) {\n  throw new Error('factory/prompts/refine.md is empty or could not be read from main');\n}\n\n// Open issues only; the issues API also returns pull requests, which have a pull_request field.\nconst issues = $('Get open issues').all()\n  .map(i => i.json)\n  .filter(i => i.number && !i.pull_request);\n\n// Group the repository's newest comments by issue number, oldest first.\nconst byIssue = {};\nfor (const c of $('Get recent comments').all().map(i => i.json)) {\n  if (!c.id || !c.issue_url) continue;\n  const n = Number(c.issue_url.split('/').pop());\n  (byIssue[n] = byIssue[n] || []).push(c);\n}\nfor (const n of Object.keys(byIssue)) {\n  byIssue[n].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));\n}\n\nconst isBot = c => (c.body || '').includes(BOT);\nconst isOwner = c => (c.user && c.user.login || '').toLowerCase() === owner;\n\n// Removes the markers and the footer from one of the factory's own drafts.\nconst cleanDraft = body => {\n  let text = body.split(BOT).join('').split(SPEC).join('');\n  const cut = text.indexOf(FOOTER_START);\n  if (cut >= 0) text = text.slice(0, cut);\n  return text.trim();\n};\n\nconst out = [];\nfor (const issue of issues) {\n  const labels = (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));\n  const author = (issue.user && issue.user.login || '').toLowerCase();\n\n  if (author !== owner) continue;                           // only tasks written by the owner\n  if (labels.some(l => LATER_STATES.includes(l))) continue; // already past refinement\n\n  // The conversation W1 cares about: the owner's comments and the factory's spec drafts.\n  const thread = (byIssue[issue.number] || [])\n    .filter(c => (isOwner(c) && !isBot(c)) || (c.body || '').includes(SPEC));\n  const last = thread[thread.length - 1];\n\n  let reason = null;\n  if (labels.includes('Ideas')) reason = 'new idea';\n  else if (labels.includes('Refining')) reason = 'still Refining (new round or recovery)';\n  else if (labels.includes('Ready for approval') && last && !isBot(last)) reason = 'owner commented';\n  if (!reason) continue;\n\n  const discussion = thread.map(c => (isBot(c)\n    ? `--- FACTORY (previous draft) (${c.created_at}) ---\\n${cleanDraft(c.body)}`\n    : `--- OWNER (${c.created_at}) ---\\n${(c.body || '').trim()}`)).join('\\n\\n');\n\n  const userMessage = [\n    '# Rough task',\n    `Issue #${issue.number}: ${issue.title}`,\n    (issue.body || '(no description)').trim(),\n    '',\n    '# Discussion so far',\n    discussion || '(none)',\n  ].join('\\n');\n\n  out.push({\n    json: {\n      number: issue.number,\n      title: issue.title,\n      reason,\n      otherLabels: labels.filter(l => !STATE_LABELS.includes(l)),\n      openaiRequest: {\n        model: cfg.openaiModel,\n        messages: [\n          { role: 'system', content: prompt },\n          { role: 'user', content: userMessage },\n        ],\n      },\n    },\n  });\n}\n\nreturn out;\n"
+      },
+      "id": "0190a1b4-8718-598f-aa2f-84f108a4d142",
+      "name": "Pick work",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "notes": "Which issues to refine now: Ideas, Refining, or Ready for approval with a new owner comment. Only issues written by allowedUser.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: $json.otherLabels.concat(['Refining']) }) }}",
+        "options": {}
+      },
+      "id": "00f72638-fa89-5e9a-81f2-12206f3851ec",
+      "name": "Mark Refining",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Pick work').item.json.openaiRequest) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "9e3e6d17-1d18-561e-a105-2a2b0912b1c5",
+      "name": "Ask OpenAI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $('Pick work').item.json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: '<!-- factory-bot -->\\n<!-- factory-spec -->\\n\\n' + $json.choices[0].message.content.trim() + '\\n\\n---\\n_Factory: comment to discuss (it goes back to Refining), or set **Approved** when you are happy. The AI never approves._' }) }}",
+        "options": {}
+      },
+      "id": "adfdb679-70e8-5807-a439-1ac3f565b333",
+      "name": "Post spec comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $('Pick work').item.json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: $('Pick work').item.json.otherLabels.concat(['Ready for approval']) }) }}",
+        "options": {}
+      },
+      "id": "d4d42399-21c6-5607-9c97-3ce5bd735339",
+      "name": "Mark Ready for approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 3 minutes": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get open issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open issues": {
+      "main": [
+        [
+          {
+            "node": "Get recent comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent comments": {
+      "main": [
+        [
+          {
+            "node": "Get refine prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get refine prompt": {
+      "main": [
+        [
+          {
+            "node": "Pick work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick work": {
+      "main": [
+        [
+          {
+            "node": "Mark Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Refining": {
+      "main": [
+        [
+          {
+            "node": "Ask OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Post spec comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post spec comment": {
+      "main": [
+        [
+          {
+            "node": "Mark Ready for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

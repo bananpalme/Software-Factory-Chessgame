@@ -73,4 +73,50 @@ Rulesets are free on public repositories. On a private repository they need a pa
   git reset --hard HEAD~1   # remove the test commit again
   ```
 
-*Later steps add n8n setup, the coding agent setup and the runner here.*
+### 5. n8n
+
+n8n runs in Docker on my own machine. If it is not running yet:
+
+```bash
+docker volume create n8n_data
+docker run -d --name n8n --restart unless-stopped -p 5678:5678 \
+  -e GENERIC_TIMEZONE="Europe/Copenhagen" -e TZ="Europe/Copenhagen" \
+  -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
+```
+
+Open http://localhost:5678. The volume keeps workflows and credentials when the container restarts.
+
+### 6. Credentials
+
+**GitHub token.** On GitHub: your profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+
+- **Repository access:** Only select repositories → `Software-Factory-Chessgame`
+- **Repository permissions:**
+  - Issues: **Read and write**
+  - Pull requests: **Read and write**
+  - Contents: **Read-only**
+  - Metadata: Read-only (set automatically)
+- Copy the token. GitHub shows it only once.
+
+In n8n: **Credentials → Create credential → GitHub API**. Leave the server at `https://api.github.com`, set the user to `bananpalme`, and paste the token. Name the credential exactly **`GitHub account`**.
+
+**OpenAI key.** Create an API key on platform.openai.com. In n8n: **Credentials → Create credential → OpenAI**, paste the key, and name it exactly **`OpenAI account`**.
+
+With these exact names, imported workflows find the credentials by themselves. If a node still shows a credential warning, open it and select the credential.
+
+### 7. Workflows
+
+The workflows are in `n8n/workflows/`. For each one:
+
+1. In n8n: **Create workflow → ⋯ (top right) → Import from File…** and pick the JSON file.
+2. Open the **Config** node and check the values (repository, your GitHub user, the OpenAI model).
+3. Press **Execute workflow** once and look at each node's output.
+4. Switch the workflow to **Active**. It now runs on its schedule.
+
+After a change to a workflow file is merged, import it again (and delete or deactivate the old copy). That manual import is part of the review.
+
+| File | Workflow | What it does |
+|---|---|---|
+| `01-refine.json` | W1 Refine | `Ideas → Refining → Ready for approval`, and back to `Refining` when you comment |
+
+*Later steps add W2 and W3, the coding agent setup and the runner here.*
