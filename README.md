@@ -119,5 +119,6 @@ After a change to a workflow file is merged, import it again (and delete or deac
 |---|---|---|
 | `01-refine.json` | W1 Refine | `Ideas → Refining → Ready for approval`, and back to `Refining` when you comment |
 | `02-start-task.json` | W2 Start task | `Approved → Building`, one task at a time; posts the command to start Claude Code |
+| `03-track-prs.json` | W3 Track pull requests | `Building → Your QA` when the pull request appears, `Your QA → Done` when it is merged or closed, any closed issue → `Done` |
 
-*Later steps add W3, the coding agent setup and the runner here.*
+*Later steps add the coding agent setup and the runner here.*

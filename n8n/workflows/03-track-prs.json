@@ -1,0 +1,458 @@
+{
+  "name": "W3 Track pull requests",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "656f2df4-e6f1-5c71-b611-a30bc80e8917",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6cc96e9-36f3-5a05-b339-ba0460dcca3a",
+              "name": "owner",
+              "value": "bananpalme",
+              "type": "string"
+            },
+            {
+              "id": "f5c3d6c0-1207-5333-8fd8-ed4db63e4915",
+              "name": "repo",
+              "value": "Software-Factory-Chessgame",
+              "type": "string"
+            },
+            {
+              "id": "ed90adbe-bc38-56a6-a771-614d1d3b8336",
+              "name": "allowedUser",
+              "value": "bananpalme",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "682d2f1c-acb0-54b1-a451-f1799d38ac84",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "notes": "The only node to edit: the repository (pull requests only count if their branch is in this repo).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "sort",
+              "value": "updated"
+            },
+            {
+              "name": "direction",
+              "value": "desc"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "45098347-bbe6-51cf-abeb-370e4c3f666e",
+      "name": "Get issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6167ae81-47a7-5d47-94f7-36c2d4952709",
+      "name": "Get open pull requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "closed"
+            },
+            {
+              "name": "sort",
+              "value": "updated"
+            },
+            {
+              "name": "direction",
+              "value": "desc"
+            },
+            {
+              "name": "per_page",
+              "value": "50"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d11498e-fcb9-5511-8532-ca94f82ae348",
+      "name": "Get closed pull requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2460240b-5199-5124-87ad-5ca8453a5130",
+      "name": "Get recent issue events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// W3 \"Decide\": Building -> Your QA -> Done, and any closed issue -> Done (docs/design.md §3).\n// Input: the results of \"Get issues\", \"Get open pull requests\", \"Get closed pull requests\"\n// and \"Get recent issue events\".\n// Output: one item per issue to update, with its new labels, whether to close it, and a comment.\n\nconst cfg = $('Config').first().json;\nconst thisRepo = `${cfg.owner}/${cfg.repo}`.toLowerCase();\n\nconst STATE_LABELS = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n  'Waiting for you', 'Stuck', 'Your QA', 'Done'];\n\nconst labelsOf = issue => (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));\nconst time = t => (t ? new Date(t).getTime() : 0);\nconst BOT = '<!-- factory-bot -->';\n\nconst items = name => $(name).all().map(i => i.json);\nconst issues = items('Get issues').filter(i => i.number && !i.pull_request);\nconst openPRs = items('Get open pull requests').filter(p => p.number);\nconst closedPRs = items('Get closed pull requests').filter(p => p.number);\n\n// A pull request belongs to issue N only if its branch is issue-N in this repository (not a fork).\nconst forIssue = (prs, n) => prs.filter(p => p.head && p.head.ref === `issue-${n}`\n  && p.head.repo && String(p.head.repo.full_name).toLowerCase() === thisRepo);\n\n// When each issue was last labelled Building.\nconst buildingSince = {};\nfor (const e of items('Get recent issue events')) {\n  if (e.event !== 'labeled' || !e.label || e.label.name !== 'Building' || !e.issue) continue;\n  const n = e.issue.number;\n  buildingSince[n] = Math.max(buildingSince[n] || 0, time(e.created_at));\n}\n\nconst out = [];\nconst move = (issue, state, comment, close = null) => out.push({\n  json: {\n    number: issue.number,\n    labels: labelsOf(issue).filter(l => !STATE_LABELS.includes(l)).concat([state]),\n    close,      // null, or the state_reason to close the issue with\n    comment: `${BOT}\\n${comment}`,\n  },\n});\n\nfor (const issue of issues) {\n  const labels = labelsOf(issue);\n  const state = labels.find(l => STATE_LABELS.includes(l));\n  if (!state || labels.includes('Done')) continue; // not a factory task, or already done\n\n  const n = issue.number;\n  const openPR = forIssue(openPRs, n)[0];\n  const lastClosedPR = forIssue(closedPRs, n)\n    .sort((a, b) => time(b.closed_at) - time(a.closed_at))[0];\n\n  // any state -> Done: the issue is closed (by the owner, or by \"Closes #N\" on merge).\n  if (issue.state === 'closed') {\n    const merged = lastClosedPR && lastClosedPR.merged_at;\n    move(issue, 'Done', merged\n      ? `✅ **Done.** Pull request #${lastClosedPR.number} was merged.`\n      : '✅ **Done.** The issue was closed.');\n    continue;\n  }\n\n  // Building -> Your QA: an open pull request that was updated after the task (re)entered Building.\n  if (state === 'Building' && openPR && time(openPR.updated_at) > (buildingSince[n] || 0)) {\n    move(issue, 'Your QA', `🔍 **Your QA.** Pull request #${openPR.number} is ready. `\n      + 'Merge it, close it, or send the task back by commenting and setting **Approved**.');\n    continue;\n  }\n\n  // Your QA -> Done: the pull request is no longer open; it was merged or closed.\n  if (state === 'Your QA' && !openPR && lastClosedPR) {\n    if (lastClosedPR.merged_at) {\n      move(issue, 'Done', `✅ **Done.** Pull request #${lastClosedPR.number} was merged.`, 'completed');\n    } else {\n      move(issue, 'Done', `✅ **Done.** Pull request #${lastClosedPR.number} was closed without merging.`, 'not_planned');\n    }\n  }\n}\n\nreturn out;\n"
+      },
+      "id": "8ffe7aac-54b9-51ac-8656-2597489587c6",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ],
+      "notes": "Building -> Your QA (new pull request from issue-N), Your QA -> Done (merged or closed), closed issue -> Done.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ labels: $json.labels }, $json.close ? { state: 'closed', state_reason: $json.close } : {})) }}",
+        "options": {}
+      },
+      "id": "c0fb424a-85d7-530c-b7f0-471910fdae02",
+      "name": "Update issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $('Decide').item.json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: $('Decide').item.json.comment }) }}",
+        "options": {}
+      },
+      "id": "c16534bb-02db-5d21-91d7-0889c7060d87",
+      "name": "Post comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get issues": {
+      "main": [
+        [
+          {
+            "node": "Get open pull requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open pull requests": {
+      "main": [
+        [
+          {
+            "node": "Get closed pull requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get closed pull requests": {
+      "main": [
+        [
+          {
+            "node": "Get recent issue events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent issue events": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Update issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update issue": {
+      "main": [
+        [
+          {
+            "node": "Post comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
