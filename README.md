@@ -102,6 +102,8 @@ In n8n: **Credentials → Create credential → GitHub API**. Leave the server a
 
 **OpenAI key.** Create an API key on platform.openai.com. In n8n: **Credentials → Create credential → OpenAI**, paste the key, and name it exactly **`OpenAI account`**.
 
+**Runner token** (basic B). In n8n: **Credentials → Create credential → Header Auth**. Set **Name** (the header name) to `X-Runner-Token` and **Value** to the `RUNNER_TOKEN` from `runner/.env`. Name the credential exactly **`Runner token`**.
+
 With these exact names, imported workflows find the credentials by themselves. If a node still shows a credential warning, open it and select the credential.
 
 ### 7. Workflows
@@ -118,7 +120,20 @@ After a change to a workflow file is merged, import it again (and delete or deac
 | File | Workflow | What it does |
 |---|---|---|
 | `01-refine.json` | W1 Refine | `Ideas → Refining → Ready for approval`, and back to `Refining` when you comment |
-| `02-start-task.json` | W2 Start task | `Approved → Building`, one task at a time; posts the command to start Claude Code |
-| `03-track-prs.json` | W3 Track pull requests | `Building → Your QA` when the pull request appears, `Your QA → Done` when it is merged or closed, any closed issue → `Done` |
+| `02-start-task.json` | W2 Start task | `Approved → Building`, one task at a time. A: posts how to start Claude Code. B: the runner starts it |
+| `03-track-prs.json` | W3 Track pull requests | `Building → Your QA` when the pull request appears (A only), `Your QA → Done` when it is merged or closed, any closed issue → `Done` |
 
-*Later steps add the coding agent setup and the runner here.*
+### 8. Basic A or basic B
+
+Each of W2, W3 and W4 has a `mode` field in its **Config** node:
+
+- **`A`** (default): W2 posts how to start the agent, and you start it yourself (VS Code panel or `claude "Work on issue #N"`). W3 moves the task to `Your QA` when the pull request appears.
+- **`B`**: W2 sends the task to the runner, and only sets `Building` if the runner accepts it. W4 collects the result and opens the pull request; W3 then only handles `Done`.
+
+To switch to basic B:
+
+1. Start the runner (`python runner/runner.py`, see [`runner/README.md`](runner/README.md)) and check `/health`.
+2. Create the **Runner token** credential (section 6).
+3. Set `mode` to `B` in the Config nodes of W2, W3 and W4, check `runnerUrl` (`http://host.docker.internal:8787`), save and publish them again.
+
+If the runner is not running, nothing breaks: approved tasks simply stay `Approved` until it is back. To go back to basic A, set `mode` to `A` again.
