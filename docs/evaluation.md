@@ -8,7 +8,7 @@ Times are local (Copenhagen). The label history comes from the GitHub issue even
 
 | Issue | Task | Kind | Mode | Refinement rounds | Agent questions | Sent back | Result | Approved → Done | I stepped in |
 |---|---|---|---|---|---|---|---|---|---|
-| [#7](https://github.com/bananpalme/Software-Factory-Chessgame/issues/7) | Make the chessboard | chess | basic A | 2 | *(to fill in)* | no | merged ([#10](https://github.com/bananpalme/Software-Factory-Chessgame/pull/10)) | 32 min | started the agent by hand; activated the workflows |
+| [#7](https://github.com/bananpalme/Software-Factory-Chessgame/issues/7) | Make the chessboard | chess | basic A | 2 | 0 | no | merged ([#10](https://github.com/bananpalme/Software-Factory-Chessgame/pull/10)) | 32 min | started the agent by hand; activated the workflows |
 
 ---
 
@@ -46,8 +46,10 @@ Times are local (Copenhagen). The label history comes from the GitHub issue even
 
 - **I started the agent by hand.** That is expected in basic A, and it is the step basic B automates.
 - **W3 did not run** until I activated the workflows. Until then the task stayed in `Building` for 8 minutes after the pull request existed (F2).
-- **Agent questions in the session:** *(to fill in: what the agent asked, if anything)*.
-- **QA:** the task spent 37 seconds in `Your QA` before I merged. *(to fill in: did I check the board in the browser, the one criterion the agent could not check itself?)*
+- **Agent questions in the session:** none. The spec was clear enough for the agent to work straight through, and it ended with `STATUS: DONE`. In its final message it pointed out the one thing it could not check (the board in a browser) and gave the exact commands for it.
+- **QA:** I checked the board in the browser before merging: White at the bottom, a1 dark, each queen on her own colour (screenshot below). I did that while the task still showed `Building`, because W3 was not active yet. That is why it then spent only 37 seconds in `Your QA`.
+
+![The board from #7 in the browser](images/issue-7-board.png)
 
 ---
 
@@ -59,4 +61,4 @@ Times are local (Copenhagen). The label history comes from the GitHub issue even
 | F2 | Importing a workflow is not enough: its schedule only runs once it is activated (published). Manual "Execute workflow" runs hid this during testing. | #7 | Fixed by activating W1–W3. README §7 should also say to check the **Executions** tab. |
 | F3 | I use Claude Code through the VS Code extension, but W2's comment only shows the terminal command `claude "Work on issue #N"`. | #7 | Open. W2's comment will mention both ways (basic B work). |
 | F4 | On Windows, the Claude Code command-line tool installed outside the PATH. The runner in basic B needs `claude` on the PATH. | setup | Fixed by adding `%USERPROFILE%\.local\bin` to the user PATH. Note it in the runner setup. |
-| F5 | The time in `Your QA` was very short. The factory can show me the pull request, but it cannot make me check it. | #7 | Watch it in later runs. A test gate (advanced) would make the automated half of QA enforced. |
+| F5 | The factory can show me a pull request, but nothing makes me check it: the label `Your QA` is only a reminder. In #7 I did check it (before W3 had moved the label), so the short time in `Your QA` is not a skipped review. | #7 | Watch it in later runs. A test gate (advanced) would enforce the automated half of QA. |
