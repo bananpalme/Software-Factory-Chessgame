@@ -8,7 +8,7 @@ The factory has four parts. Each part does one job and nothing else.
 
 - **GitHub** is the factory's memory. An issue is a task, its label is the state, the comments are the conversation (specification, questions, answers), and a pull request is the result. No state is kept anywhere else.
 - **n8n** is the orchestrator. On a schedule it reads GitHub, decides which transitions to make, runs the AI refinement step, sets labels and writes comments. It never writes code and never merges.
-- **The runner** (basic B) is a small Python program that n8n calls over HTTP. It does only what n8n cannot do: check out branch `issue-N`, start Claude Code with the task, stop it after 30 minutes, push the branch, and report `done`, `question` or `stuck`. In basic A, you do this part by hand.
+- **The runner** (basic B) is a small Python program that n8n calls over HTTP. It does only what n8n cannot do: check out branch `issue-N`, start Claude Code with the task, stop it after 30 minutes, push the branch (whatever the outcome, so no work is lost), and report `done`, `question` or `stuck`. In basic A, you do this part by hand. The full contract is in [`runner-api.md`](runner-api.md).
 - **The coding agent** (Claude Code) builds the task on its branch, writes and runs tests, and ends every run with a status line. It never changes labels and never touches `main`.
 
 ## 2. States
@@ -38,13 +38,13 @@ Each rule below is something n8n can check with the GitHub REST API. W1 to W4 ar
 | Refining → Ready for approval | W1 | W1 posts the AI's draft as a comment with both markers, then sets the label. **Recovery:** any issue still in `Refining` at the next run (for example after a crash) is refined again. |
 | Ready for approval → Refining | W1 | The newest comment is from the owner and has no `factory-bot` marker. W1 sends the whole conversation to the AI again. |
 | Ready for approval → Approved | you | You replace the label. |
-| Approved → Building | W2 | No open issue is labelled `Building`. Take the oldest `Approved` issue whose author is the owner **and** whose newest "labeled Approved" event (from the issue events API) has the owner as actor. W2 sets `Building` and posts a comment. In A, the comment holds the command to start the agent. In B, W2 sends the task to the runner. |
+| Approved → Building | W2 | No open issue is labelled `Building`. Take the oldest `Approved` issue whose author is the owner **and** whose newest "labeled Approved" event (from the issue events API) has the owner as actor. W2 sets `Building` and posts a comment. In A, the comment holds the command to start the agent. In B, W2 first sends the task to the runner (`POST /tasks`), and only sets `Building` if the runner accepts it (`202`); otherwise nothing changes and W2 tries again next run. |
 | Building → Waiting for you | W4 (B) | The runner's result is `question`. W4 posts the question as a comment and sets the label. |
 | Waiting for you → Approved | W1 (B) | The newest comment is from the owner and has no `factory-bot` marker. |
-| Building → Stuck | W4 (B) | The runner's result is `stuck` or failed, or the run took over 30 min. Safety net: also when the issue has been `Building` for over 35 min with no result from the runner. |
+| Building → Stuck | W4 (B) | The runner's result is `stuck` or failed, or the run took over 30 min. Safety net: also when the issue has been `Building` for over 35 min and the runner's `/health` does not show it working on that issue. |
 | Stuck → Approved / closed | you | Set `Approved` to retry, or close the issue to drop it. |
-| Building → Your QA | W3 (A) / W4 (B) | **A:** W3 sees an open pull request with head branch `issue-N` that was updated after the newest "labeled Building" event. That second check stops a sent-back task from jumping straight back to `Your QA`. **B:** W4 opens the pull request itself, then sets the label. |
-| Your QA → Approved | you | You comment on what to fix, then set `Approved`. The pull request stays open, and the agent pushes to it. |
+| Building → Your QA | W3 (A) / W4 (B) | **A:** W3 sees an open pull request with head branch `issue-N` that was updated after the newest "labeled Building" event. That second check stops a sent-back task from jumping straight back to `Your QA`. **B:** the runner's result is `done`; W4 opens the pull request itself (or comments on the open one), then sets the label. W3 skips this rule in B, because the runner also pushes on a question, which would update an open pull request ([`runner-api.md`](runner-api.md) §6). |
+| Your QA → Approved | you | You comment on what to fix, then set `Approved`. The pull request stays open, and the agent pushes to it (in B: the runner pushes). |
 | Your QA → Done | W3 | The pull request for `issue-N` is merged or closed. W3 closes the issue if it is still open. |
 | any → Done | W3 | The issue is closed (by you, or by `Closes #N` on merge) and does not have `Done` yet. |
 
@@ -55,7 +55,9 @@ Each rule below is something n8n can check with the GitHub REST API. W1 to W4 ar
   - `<!-- factory-bot -->` on every comment the factory writes. A comment without it counts as yours.
   - `<!-- factory-spec -->` also on the AI's specification comment. The agent builds from the **newest** spec comment, plus your comments after it.
 - **Pull request:** from `issue-N` into `main`, using the PR template. The body contains `Closes #N`, a summary, the test results and how to try it.
-- **Agent status:** the last line of every agent run is `STATUS: DONE`, `STATUS: QUESTION: …` or `STATUS: STUCK: …`.
+- **Agent status:** the last line of every agent run is `STATUS: DONE`, `STATUS: QUESTION: …` or `STATUS: STUCK: …`. In basic B, a `DONE` run also writes the pull request description between `<!-- pr-summary -->` and `<!-- /pr-summary -->`.
+- **Mode:** W2, W3 and W4 have a `mode` setting in their Config node, `A` or `B`.
+- **Runner:** port `8787`, reached from n8n at `http://host.docker.internal:8787`, every request with an `X-Runner-Token` header.
 - **Dependencies:** the rough idea says `Depends on: #N`. The AI copies it into the specification. For now you decide when to approve (see section 8).
 - **Workflow files:** `n8n/workflows/01-refine.json` (W1), `02-start-task.json` (W2), `03-track-prs.json` (W3), `04-collect-results.json` (W4, basic B).
 
@@ -93,7 +95,7 @@ Each rule below is something n8n can check with the GitHub REST API. W1 to W4 ar
 |---|---|---|---|
 | You | write ideas, comment, set `Approved`, merge, close | — | — |
 | n8n | read issues and pull requests, set state labels (except `Approved`, apart from the B case in section 2), comment; in B also open pull requests | push code, merge | Its fine-grained token has only Issues read/write, Pull requests read/write and Contents read. |
-| Runner (B) | clone, create and push `issue-N` | push to `main` | branch rule on `main`, token scope |
+| Runner (B) | clone, create and push `issue-N` | push to `main`, force-push | the ruleset on `main`; its own token (Contents read/write, Issues read-only); `X-Runner-Token` so only n8n can start it |
 | Coding agent | edit files, run tests, commit, push `issue-N`, open a pull request | push to `main`, force-push, merge, change labels | deny rules in `.claude/settings.json` and the branch rule on `main` |
 
 **Nothing reaches `main` without review.** A GitHub ruleset on `main` requires a pull request before merging, blocks force pushes and blocks deletion. It has no bypass list, so it applies to the factory's tokens as well. Only you press Merge.
