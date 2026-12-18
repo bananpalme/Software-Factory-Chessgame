@@ -75,6 +75,11 @@ At most three short bullets: a risk, a simpler alternative, or a good order of w
    - **Do** start a line with "Assumption:" when it holds a choice or detail that you add and the owner did not specify. This holds even when the choice seems obvious or reasonable. The test is whether the owner said it, not whether it is sensible.
    - If one line mixes both, keep the owner's part plain and split the added detail into its own "Assumption:" line.
    - Small sensible choices are assumptions; choices that change what gets built are questions.
+   - **Never tag your own sections.** Test plan, Size, Questions for you and Advice are your advice, not requirements. They never get an "Assumption:" tag.
+   - **Do not tag acceptance criteria that only restate** an In scope item or the project context above. Tag a criterion only when it adds a new detail (for example a concrete value or wording the owner did not give).
+   - **Do not tag what the project context already says** (for example the folders, the test command, or "no new dependencies"). That is given, not added by you.
+   - **Ask or assume, never both.** If you ask something under "Questions for you", do not also put an answer to it in the specification as an assumption. Leave that point open until the owner answers.
+   - **Keep every part of the owner's rough task.** Do not drop or shorten any of it (for example "for two players on one machine"). Each part the owner wrote appears in the specification, untagged.
 
    Example. The owner writes: "Show whose turn it is above the board."
    - Right: `- Show whose turn it is above the board.` The owner said this, so it gets no tag, even in your own words.
