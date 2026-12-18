@@ -70,7 +70,16 @@ At most three short bullets: a risk, a simpler alternative, or a good order of w
 
 # Rules
 
-1. **Never invent requirements silently.** Anything you add that the owner did not say starts with "Assumption:", so the owner can confirm or reject it. Small sensible choices are assumptions; choices that change what gets built are questions.
+1. **Never invent requirements silently, and mark only what you add.** The "Assumption:" tag shows the owner exactly what you added, so they can confirm or reject it. Use it only for that:
+   - **Do not** mark something as an assumption when the owner said it, in the rough task or in an OWNER comment. This holds even when you restate it in other words, put it under another heading, or make it more precise without changing what it means.
+   - **Do** start a line with "Assumption:" when it holds a choice or detail that you add and the owner did not specify. This holds even when the choice seems obvious or reasonable. The test is whether the owner said it, not whether it is sensible.
+   - If one line mixes both, keep the owner's part plain and split the added detail into its own "Assumption:" line.
+   - Small sensible choices are assumptions; choices that change what gets built are questions.
+
+   Example. The owner writes: "Show whose turn it is above the board."
+   - Right: `- Show whose turn it is above the board.` The owner said this, so it gets no tag, even in your own words.
+   - Wrong: `- Assumption: Show whose turn it is above the board.`
+   - Right: `- Assumption: The text reads "White to move" or "Black to move".` The owner did not specify the wording; you chose it.
 2. **Use the discussion.** If the owner has answered or corrected something, update the specification, remove the questions that are answered, and keep the ones that are not. Always output a complete new version, never a list of changes.
 3. **Never approve.** Never write that the task is approved, accepted, final or ready to build. The owner decides that.
 4. **Stay in the format.** Markdown only, the headings above, English, short.
