@@ -372,6 +372,59 @@
           "name": "GitHub account"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// W1 \"Pick answered questions\" (basic B): Waiting for you -> Approved (docs/design.md §3).\n// When the newest comment on a \"Waiting for you\" issue is from the owner (not the factory),\n// the owner has answered the agent's question. The task goes back to Approved, W2 starts the\n// agent again on the same branch, and the agent reads the answer on the issue.\n\nconst cfg = $('Config').first().json;\nconst owner = String(cfg.allowedUser).toLowerCase();\nconst BOT = '<!-- factory-bot -->';\nconst STATE_LABELS = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n  'Waiting for you', 'Stuck', 'Your QA', 'Done'];\n\nconst labelsOf = issue => (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));\nconst login = u => (u && u.login || '').toLowerCase();\n\nconst issues = $('Get open issues').all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request && labelsOf(i).includes('Waiting for you'))\n  .filter(i => login(i.user) === owner);\n\nconst byIssue = {};\nfor (const c of $('Get recent comments').all().map(i => i.json)) {\n  if (!c.id || !c.issue_url) continue;\n  const n = Number(c.issue_url.split('/').pop());\n  (byIssue[n] = byIssue[n] || []).push(c);\n}\n\nconst out = [];\nfor (const issue of issues) {\n  // Only the owner's comments and the factory's comments count; someone else's comment does not.\n  const thread = (byIssue[issue.number] || [])\n    .filter(c => login(c.user) === owner || (c.body || '').includes(BOT))\n    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));\n  const last = thread[thread.length - 1];\n  if (!last || (last.body || '').includes(BOT)) continue;      // no answer yet\n  out.push({ json: {\n    number: issue.number,\n    labels: labelsOf(issue).filter(l => !STATE_LABELS.includes(l)).concat(['Approved']),\n  } });\n}\nreturn out;\n"
+      },
+      "id": "50665aaa-16cc-50a1-9bb9-f23b9452e45b",
+      "name": "Pick answered questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        520
+      ],
+      "notes": "Basic B: Waiting for you + newest comment is the owner's -> Approved (W2 starts the agent again).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: $json.labels }) }}",
+        "options": {}
+      },
+      "id": "11081390-76dc-57be-83bd-88dd7d0709b2",
+      "name": "Mark Approved",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        520
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
     }
   ],
   "connections": {
@@ -426,6 +479,11 @@
             "node": "Pick work",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Pick answered questions",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -468,6 +526,17 @@
         [
           {
             "node": "Mark Ready for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick answered questions": {
+      "main": [
+        [
+          {
+            "node": "Mark Approved",
             "type": "main",
             "index": 0
           }
