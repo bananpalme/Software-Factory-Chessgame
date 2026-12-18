@@ -118,5 +118,6 @@ After a change to a workflow file is merged, import it again (and delete or deac
 | File | Workflow | What it does |
 |---|---|---|
 | `01-refine.json` | W1 Refine | `Ideas → Refining → Ready for approval`, and back to `Refining` when you comment |
+| `02-start-task.json` | W2 Start task | `Approved → Building`, one task at a time; posts the command to start Claude Code |
 
-*Later steps add W2 and W3, the coding agent setup and the runner here.*
+*Later steps add W3, the coding agent setup and the runner here.*
