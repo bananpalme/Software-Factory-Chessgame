@@ -42,6 +42,18 @@
               "name": "allowedUser",
               "value": "bananpalme",
               "type": "string"
+            },
+            {
+              "id": "7009f14a-89db-5212-9d68-8ee860b6e962",
+              "name": "mode",
+              "value": "A",
+              "type": "string"
+            },
+            {
+              "id": "e7b0e187-3ab1-5193-b7fe-fc3c09b3e04b",
+              "name": "runnerUrl",
+              "value": "http://host.docker.internal:8787",
+              "type": "string"
             }
           ]
         },
@@ -55,7 +67,7 @@
         220,
         300
       ],
-      "notes": "The only node to edit: repository, and the GitHub user whose tasks the factory accepts.",
+      "notes": "The only node to edit. mode: A = you start the agent, B = the runner starts it.",
       "notesInFlow": true
     },
     {
@@ -154,7 +166,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// W2 \"Pick next task\": one task at a time, only approved by the owner (docs/design.md §3, D4).\n// Input: the results of \"Get open issues\" and \"Get recent issue events\".\n// Output: at most one item: the issue to start, with its new labels and the comment to post.\n\nconst cfg = $('Config').first().json;\nconst owner = String(cfg.allowedUser).toLowerCase();\n\nconst STATE_LABELS = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n  'Waiting for you', 'Stuck', 'Your QA', 'Done'];\n\nconst labelsOf = issue => (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));\nconst login = u => (u && u.login || '').toLowerCase();\n\n// Open issues only; the issues API also returns pull requests.\nconst issues = $('Get open issues').all()\n  .map(i => i.json)\n  .filter(i => i.number && !i.pull_request);\n\n// One task at a time: if something is already being built, wait.\nif (issues.some(i => labelsOf(i).includes('Building'))) return [];\n\n// Who added the Approved label most recently, per issue (from the newest repo issue events).\nconst approvedBy = {};\n$('Get recent issue events').all()\n  .map(i => i.json)\n  .filter(e => e.event === 'labeled' && e.label && e.label.name === 'Approved' && e.issue)\n  .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))\n  .forEach(e => { approvedBy[e.issue.number] = login(e.actor); });\n\nconst candidates = issues\n  .filter(i => labelsOf(i).includes('Approved'))\n  .filter(i => login(i.user) === owner)          // only tasks written by the owner\n  .filter(i => approvedBy[i.number] === owner)   // only tasks approved by the owner\n  .sort((a, b) => a.number - b.number);          // oldest first\n\nif (candidates.length === 0) return [];\n\nconst issue = candidates[0];\nconst n = issue.number;\n\nconst comment = [\n  '<!-- factory-bot -->',\n  `🏗️ **Building.** The factory picked this task. Start the agent from the repo root:`,\n  '',\n  '```bash',\n  'git switch main && git pull',\n  `claude \"Work on issue #${n}\"`,\n  '```',\n  '',\n  'Answer its questions in the session. When it is done it opens a pull request, and the task moves to **Your QA** (W3).',\n].join('\\n');\n\nreturn [{\n  json: {\n    number: n,\n    title: issue.title,\n    labels: labelsOf(issue).filter(l => !STATE_LABELS.includes(l)).concat(['Building']),\n    comment,\n  },\n}];\n"
+        "jsCode": "// W2 \"Pick next task\": one task at a time, only approved by the owner (docs/design.md §3, D4).\n// Input: the results of \"Get open issues\" and \"Get recent issue events\".\n// Output: at most one item: the issue to start, with its new labels and the comment to post.\n\nconst cfg = $('Config').first().json;\nconst owner = String(cfg.allowedUser).toLowerCase();\n\nconst STATE_LABELS = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n  'Waiting for you', 'Stuck', 'Your QA', 'Done'];\n\nconst labelsOf = issue => (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));\nconst login = u => (u && u.login || '').toLowerCase();\n\n// Open issues only; the issues API also returns pull requests.\nconst issues = $('Get open issues').all()\n  .map(i => i.json)\n  .filter(i => i.number && !i.pull_request);\n\n// One task at a time: if something is already being built, wait.\nif (issues.some(i => labelsOf(i).includes('Building'))) return [];\n\n// Who added the Approved label most recently, per issue (from the newest repo issue events).\nconst approvedBy = {};\n$('Get recent issue events').all()\n  .map(i => i.json)\n  .filter(e => e.event === 'labeled' && e.label && e.label.name === 'Approved' && e.issue)\n  .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))\n  .forEach(e => { approvedBy[e.issue.number] = login(e.actor); });\n\nconst candidates = issues\n  .filter(i => labelsOf(i).includes('Approved'))\n  .filter(i => login(i.user) === owner)          // only tasks written by the owner\n  .filter(i => approvedBy[i.number] === owner)   // only tasks approved by the owner\n  .sort((a, b) => a.number - b.number);          // oldest first\n\nif (candidates.length === 0) return [];\n\nconst issue = candidates[0];\nconst n = issue.number;\n\n// Basic A: the owner starts the agent by hand. Basic B: the runner starts it (see \"Runner accepted?\").\nconst comment = [\n  '<!-- factory-bot -->',\n  `🏗️ **Building.** The factory picked this task. Start the agent on it, in one of two ways:`,\n  '',\n  `- **VS Code (Claude Code panel):** run \\`git switch main && git pull\\` in the terminal, then open a new conversation and type \\`Work on issue #${n}\\``,\n  '- **Terminal:**',\n  '',\n  '  ```bash',\n  '  git switch main && git pull',\n  `  claude \"Work on issue #${n}\"`,\n  '  ```',\n  '',\n  'Answer its questions in the session. When it is done it opens a pull request, and the task moves to **Your QA** (W3).',\n].join('\\n');\n\nreturn [{\n  json: {\n    number: n,\n    title: issue.title,\n    labels: labelsOf(issue).filter(l => !STATE_LABELS.includes(l)).concat(['Building']),\n    comment,\n    mode: String(cfg.mode || 'A').toUpperCase(),\n  },\n}];\n"
       },
       "id": "728aad8b-028b-5007-9349-cfccbf1d90ec",
       "name": "Pick next task",
@@ -166,6 +178,163 @@
       ],
       "notes": "Nothing if a task is Building. Else the oldest Approved issue written and approved by allowedUser.",
       "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "7f90f31e-33cb-5e6d-93a7-b99eb94fd3c2",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "B",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ad4cf6db-1fdb-5916-beaa-a4f7a4ad21c5",
+      "name": "Mode B?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.runnerUrl }}/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ issue: $json.number, title: $json.title }) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "988676f6-f0c0-5ea3-97fb-401d241a48f9",
+      "name": "Start runner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        180
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Runner token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// W2 \"Runner accepted?\" (basic B): continue only if the runner answered 202 (docs/runner-api.md §6).\n// On 409 (busy), any other answer, or no answer at all, return nothing: the task stays Approved\n// and W2 tries again on its next run.\nconst pick = $('Pick next task').first().json;\nconst res = $input.first().json;\n\nif (res.statusCode !== 202) return [];\n\nconst runId = res.body && res.body.run_id;\nconst comment = [\n  '<!-- factory-bot -->',\n  `🏗️ **Building.** The runner started the agent (run \\`${runId}\\`).`,\n  '',\n  'It reports back within 30 minutes: a pull request (**Your QA**), a question (**Waiting for you**) or **Stuck**.',\n].join('\\n');\n\nreturn [{ json: { number: pick.number, labels: pick.labels, runId, comment } }];\n"
+      },
+      "id": "f57a612b-e5e5-5f93-860b-42381976ea6c",
+      "name": "Runner accepted?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        180
+      ],
+      "notes": "Only a 202 goes on. Busy, error or no answer: the task stays Approved.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: $json.labels }) }}",
+        "options": {}
+      },
+      "id": "71ed23a3-4de6-5fcc-ac0e-5cead6f88771",
+      "name": "Mark Building (runner)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        180
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $('Runner accepted?').item.json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: $('Runner accepted?').item.json.comment }) }}",
+        "options": {}
+      },
+      "id": "c2f50e60-df4a-5ec9-9568-b4ca0738d5b0",
+      "name": "Post runner comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        180
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
     },
     {
       "parameters": {
@@ -196,8 +365,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1100,
-        300
+        1320,
+        420
       ],
       "credentials": {
         "githubApi": {
@@ -234,8 +403,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1320,
-        300
+        1540,
+        420
       ],
       "credentials": {
         "githubApi": {
@@ -293,7 +462,58 @@
       "main": [
         [
           {
+            "node": "Mode B?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mode B?": {
+      "main": [
+        [
+          {
+            "node": "Start runner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Mark Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start runner": {
+      "main": [
+        [
+          {
+            "node": "Runner accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Runner accepted?": {
+      "main": [
+        [
+          {
+            "node": "Mark Building (runner)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Building (runner)": {
+      "main": [
+        [
+          {
+            "node": "Post runner comment",
             "type": "main",
             "index": 0
           }
