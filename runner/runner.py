@@ -260,6 +260,12 @@ class Runner:
         args[0] = shutil.which(args[0]) or args[0]
         args += ["-p", PROMPT.format(issue=run["issue"]),
                  "--output-format", "json", "--permission-mode", "acceptEdits"]
+        allowed = self._allowed_tools_from_main()
+        if allowed:
+            # claude -p ignores a project's allow rules until the folder is trusted, and the
+            # runner's clone never is. So pass them explicitly. They are read from origin/main,
+            # not from the task branch, so an agent cannot widen its own permissions.
+            args += ["--allowedTools", *allowed]
         env = dict(os.environ, GH_TOKEN=self.cfg.github_token or os.environ.get("GH_TOKEN", ""))
         kwargs = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" \
             else {"start_new_session": True}
@@ -278,6 +284,18 @@ class Runner:
         if is_error and code == 0:
             code = 1
         return text, code, timed_out
+
+    def _allowed_tools_from_main(self):
+        """permissions.allow from .claude/settings.json on origin/main ([] if there is none)."""
+        p = subprocess.run(["git", "show", "origin/main:.claude/settings.json"],
+                           cwd=self.repo_dir, capture_output=True, text=True)
+        if p.returncode != 0:
+            return []
+        try:
+            rules = json.loads(p.stdout).get("permissions", {}).get("allow", [])
+        except (ValueError, AttributeError):
+            return []
+        return [r for r in rules if isinstance(r, str) and r.strip()]
 
     def _push(self, branch):
         p = subprocess.run(["git", "push", "--quiet", "origin", f"refs/heads/{branch}:refs/heads/{branch}"],

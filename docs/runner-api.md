@@ -100,7 +100,9 @@ When idle: `{ "ok": true, "busy": false, "running": null }`. W4 uses this for th
           --output-format json --permission-mode acceptEdits
    ```
 
-   `acceptEdits` lets the agent edit files without asking. Commands still follow `.claude/settings.json`: the allow list runs, the deny list is refused, and anything else is refused too, because there is nobody to ask. The exact flags, and any extra allowed commands, are settled in step 9.
+   `acceptEdits` lets the agent edit files without asking. Commands follow `.claude/settings.json`: the allow list runs, the deny list is refused, and anything else is refused too, because there is nobody to ask.
+
+   **The allow list is passed explicitly** with `--allowedTools`. `claude -p` ignores a project's allow rules until the folder has been trusted, and the trust dialog only appears in interactive sessions, so the runner's clone is never trusted (deny rules still apply, since they only restrict). The runner reads the list from `.claude/settings.json` **on `origin/main`**, not from the task branch: an agent that edits the settings file on `issue-N` cannot give itself more permissions in its next run. Every change to the allow list goes through a reviewed pull request.
 3. **The 30-minute limit.** The runner starts a timer when the agent starts. At 30 minutes it kills the agent process (and its child processes). The result is `stuck` with message `timeout`.
 4. **Read the outcome** from the agent's final message: the last line beginning with `STATUS:` (§4). No such line means `stuck` with message `no status line`. A crash means `stuck` with the exit code.
 5. **Push.** If the run made commits, the runner pushes `issue-N` with its own token, **whatever the status**: work done before a question or a timeout is not lost, and the next run continues from it. It never pushes any other branch, and never force-pushes.

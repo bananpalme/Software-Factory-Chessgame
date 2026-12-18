@@ -59,6 +59,9 @@ elif mode == "crash":
     sys.exit(1)
 elif mode == "sleep":
     time.sleep(120)
+elif mode == "show_args":
+    i = sys.argv.index("--allowedTools") if "--allowedTools" in sys.argv else len(sys.argv)
+    finish("ALLOWED=" + json.dumps(sys.argv[i + 1:]) + "\nSTATUS: STUCK: just showing args")
 '''
 
 
@@ -214,6 +217,35 @@ class RunnerTest(unittest.TestCase):
         second = self.run_task(15, "done")
         self.assertEqual((second["status"], second["commits"]), ("done", 1))
         self.assertEqual(self.origin_branch_log("issue-15")[:3], ["fake work", "fake work", "seed"])
+
+    def push_settings(self, branch, allow):
+        """Commits a .claude/settings.json with this allow list to `branch` of the origin."""
+        work = self.tmp / f"edit-{branch}"
+        git("clone", "-q", str(self.origin), str(work))
+        git("checkout", "-q", "-B", branch, cwd=work)
+        (work / ".claude").mkdir(exist_ok=True)
+        (work / ".claude" / "settings.json").write_text(json.dumps(
+            {"permissions": {"allow": allow, "deny": ["Bash(gh pr merge:*)"]}}))
+        git("add", ".claude/settings.json", cwd=work)
+        git("commit", "-q", "-m", "settings", cwd=work)
+        git("push", "-q", "origin", f"HEAD:{branch}", cwd=work)
+
+    def allowed_seen_by_agent(self, issue):
+        r = self.run_task(issue, "show_args")
+        line = [x for x in r["log_tail"].splitlines() if x.startswith("ALLOWED=")][0]
+        return json.loads(line[len("ALLOWED="):])
+
+    def test_allow_list_is_passed_from_main(self):
+        self.assertEqual(self.allowed_seen_by_agent(17), [])          # no settings file yet
+        self.push_settings("main", ["Bash(gh issue view:*)", "Bash(node --test:*)"])
+        self.call("POST", f"/results/{self.call('GET', '/results')[1][0]['run_id']}/ack")
+        time.sleep(1.1)
+        self.assertEqual(self.allowed_seen_by_agent(17), ["Bash(gh issue view:*)", "Bash(node --test:*)"])
+
+    def test_task_branch_cannot_widen_its_own_permissions(self):
+        self.push_settings("main", ["Bash(gh issue view:*)"])
+        self.push_settings("issue-18", ["Bash(gh issue view:*)", "Bash(*)"])
+        self.assertEqual(self.allowed_seen_by_agent(18), ["Bash(gh issue view:*)"])
 
     def test_results_survive_a_restart(self):
         r = self.run_task(16, "question")
