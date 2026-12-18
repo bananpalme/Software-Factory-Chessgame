@@ -119,9 +119,10 @@ After a change to a workflow file is merged, import it again (and delete or deac
 
 | File | Workflow | What it does |
 |---|---|---|
-| `01-refine.json` | W1 Refine | `Ideas → Refining → Ready for approval`, and back to `Refining` when you comment |
+| `01-refine.json` | W1 Refine | `Ideas → Refining → Ready for approval`, and back to `Refining` when you comment. Basic B: `Waiting for you → Approved` when you answer |
 | `02-start-task.json` | W2 Start task | `Approved → Building`, one task at a time. A: posts how to start Claude Code. B: the runner starts it |
 | `03-track-prs.json` | W3 Track pull requests | `Building → Your QA` when the pull request appears (A only), `Your QA → Done` when it is merged or closed, any closed issue → `Done` |
+| `04-collect-results.json` | W4 Collect results | Basic B only: the runner's results → pull request + `Your QA`, `Waiting for you` or `Stuck`; lost tasks → `Stuck` |
 
 ### 8. Basic A or basic B
 
@@ -134,6 +135,7 @@ To switch to basic B:
 
 1. Start the runner (`python runner/runner.py`, see [`runner/README.md`](runner/README.md)) and check `/health`.
 2. Create the **Runner token** credential (section 6).
-3. Set `mode` to `B` in the Config nodes of W2, W3 and W4, check `runnerUrl` (`http://host.docker.internal:8787`), save and publish them again.
+3. Import W4 (`04-collect-results.json`) if you have not yet.
+4. Set `mode` to `B` in the Config nodes of W2, W3 and W4, check `runnerUrl` (`http://host.docker.internal:8787`), save and publish all three (and W1, which needs no setting).
 
 If the runner is not running, nothing breaks: approved tasks simply stay `Approved` until it is back. To go back to basic A, set `mode` to `A` again.

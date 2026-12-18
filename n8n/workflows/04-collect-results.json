@@ -1,0 +1,577 @@
+{
+  "name": "W4 Collect results",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "60bc2693-c552-5fa2-a1cd-bcb0b30251ad",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "747af368-6fff-5e55-b189-51c593196c89",
+              "name": "owner",
+              "value": "bananpalme",
+              "type": "string"
+            },
+            {
+              "id": "39d1db46-93aa-5cbe-96ac-70025bfaf713",
+              "name": "repo",
+              "value": "Software-Factory-Chessgame",
+              "type": "string"
+            },
+            {
+              "id": "d0f31e96-8643-5048-a118-cadb97d03513",
+              "name": "allowedUser",
+              "value": "bananpalme",
+              "type": "string"
+            },
+            {
+              "id": "7ee00b95-b31b-5665-97c0-1147755f93de",
+              "name": "mode",
+              "value": "A",
+              "type": "string"
+            },
+            {
+              "id": "1292bf62-9713-5d7e-8f44-d7a5a2101b68",
+              "name": "runnerUrl",
+              "value": "http://host.docker.internal:8787",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b7d92ad8-4adc-5e20-9c19-e7f57dcb2de8",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "notes": "The only node to edit. W4 does nothing unless mode is B.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.runnerUrl }}/results",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "511b75fe-1843-5c67-91f0-38fffc1b7841",
+      "name": "Get runner results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Runner token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.runnerUrl }}/health",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "53cc16b5-c378-5a70-8c2a-225a91b59371",
+      "name": "Get runner health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Runner token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8f5c07f6-3a5e-5de9-bf45-d62dde00ea4e",
+      "name": "Get open issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6481717c-18e6-5701-b883-4d670a883469",
+      "name": "Get open pull requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "sort",
+              "value": "created"
+            },
+            {
+              "name": "direction",
+              "value": "desc"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "df44e704-66d8-5a44-a188-143ec01ca9cc",
+      "name": "Get recent comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19c9e53f-c395-5b6d-8575-9d964be484b0",
+      "name": "Get recent issue events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// W4 \"Plan\": turns the runner's results into GitHub calls and acks (docs/runner-api.md §6).\n// Output: one item per step, in order. kind 'github' = one GitHub API call {method, url, body};\n// kind 'ack' = acknowledge a result at the runner. All GitHub calls run before any ack, so a\n// result is only acknowledged once everything for it was done. Every comment carries a hidden\n// <!-- factory-run:... --> tag, so a result handled twice (after a crash) is not posted twice.\n\nconst cfg = $('Config').first().json;\nif (String(cfg.mode || 'A').toUpperCase() !== 'B') return [];   // W4 only works in basic B\n\nconst API = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}`;\nconst thisRepo = `${cfg.owner}/${cfg.repo}`.toLowerCase();\nconst BOT = '<!-- factory-bot -->';\nconst STATE_LABELS = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n  'Waiting for you', 'Stuck', 'Your QA', 'Done'];\nconst LOST_AFTER_MIN = 35;\n\nconst items = name => $(name).all().map(i => i.json);\nconst runnerAnswer = name => $(name).first().json;               // {statusCode, body} or {error}\nconst labelsOf = issue => (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));\nconst minutes = s => `${Math.max(1, Math.round((s || 0) / 60))} min`;\n\nconst resultsAnswer = runnerAnswer('Get runner results');\nconst results = resultsAnswer.statusCode === 200 && Array.isArray(resultsAnswer.body) ? resultsAnswer.body : [];\nconst healthAnswer = runnerAnswer('Get runner health');\nconst health = healthAnswer.statusCode === 200 ? healthAnswer.body : null;   // null: runner not reachable\n\nconst openIssues = items('Get open issues').filter(i => i.number && !i.pull_request);\nconst openPRs = items('Get open pull requests').filter(p => p.number);\nconst commentBodies = items('Get recent comments').filter(c => c.id).map(c => c.body || '');\nconst posted = tag => commentBodies.some(b => b.includes(tag));\n\nconst steps = [];\nconst call = (method, path, body) => steps.push({ json: { kind: 'github', method, url: API + path, body } });\nconst setState = (issue, state) => call('PATCH', `/issues/${issue.number}`,\n  { labels: labelsOf(issue).filter(l => !STATE_LABELS.includes(l)).concat([state]) });\n\n// 1. The runner's results, oldest first.\nfor (const r of results) {\n  const n = r.issue;\n  const issue = openIssues.find(i => i.number === n);\n  const run = `run \\`${r.run_id}\\`, ${minutes(r.duration_s)}`;\n  if (issue) {\n    const issueTag = `<!-- factory-run:${r.run_id}:issue -->`;\n    if (r.status === 'done') {\n      const pr = openPRs.find(p => p.head && p.head.ref === `issue-${n}`\n        && p.head.repo && String(p.head.repo.full_name).toLowerCase() === thisRepo);\n      const summary = (r.summary || '').trim() || '_The agent wrote no summary._';\n      if (!pr) {\n        call('POST', '/pulls', {\n          title: `${issue.title} (#${n})`, head: `issue-${n}`, base: 'main',\n          body: `Closes #${n}\\n\\n${summary}\\n\\n---\\n_Built by the factory runner (${run})._`,\n        });\n      } else {\n        const prTag = `<!-- factory-run:${r.run_id}:pr -->`;\n        if (!posted(prTag)) {\n          call('POST', `/issues/${pr.number}/comments`,\n            { body: `${BOT}${prTag}\\n🔁 **The agent updated this pull request** (${run}).\\n\\n${summary}` });\n        }\n      }\n      if (!posted(issueTag)) {\n        call('POST', `/issues/${n}/comments`, { body: `${BOT}${issueTag}\\n🔍 **Your QA.** The agent finished (${run}). `\n          + `The pull request from \\`issue-${n}\\` is ready. Merge it, close it, or send the task back by commenting and setting **Approved**.` });\n      }\n      setState(issue, 'Your QA');\n    } else if (r.status === 'question') {\n      if (!posted(issueTag)) {\n        const question = (r.message || '(no question text)').split('\\n').map(l => `> ${l}`).join('\\n');\n        call('POST', `/issues/${n}/comments`, { body: `${BOT}${issueTag}\\n❓ **Waiting for you.** The agent has a question (${run}):\\n\\n`\n          + `${question}\\n\\nAnswer in a comment. The factory then starts the agent again, on the same branch, with your answer.` });\n      }\n      setState(issue, 'Waiting for you');\n    } else {\n      if (!posted(issueTag)) {\n        const tail = (r.log_tail || '').replace(/```/g, \"'''\");\n        call('POST', `/issues/${n}/comments`, { body: `${BOT}${issueTag}\\n🧱 **Stuck:** ${r.message || 'unknown reason'} (${run}).`\n          + `${r.pushed ? ` The work so far is pushed to \\`issue-${n}\\`.` : ''}\\n\\n`\n          + `<details><summary>End of the agent's output</summary>\\n\\n\\`\\`\\`\\n${tail}\\n\\`\\`\\`\\n</details>\\n\\n`\n          + 'Set **Approved** to retry, or close the issue to drop it.' });\n      }\n      setState(issue, 'Stuck');\n    }\n  }\n  // An issue that is no longer open (closed while the agent ran) only needs the ack.\n  steps.push({ json: { kind: 'ack', runId: r.run_id } });\n}\n\n// 2. Safety net: Building for over 35 minutes, and the runner is not working on it.\nconst buildingSince = {};\nfor (const e of items('Get recent issue events')) {\n  if (e.event === 'labeled' && e.label && e.label.name === 'Building' && e.issue) {\n    buildingSince[e.issue.number] = Math.max(buildingSince[e.issue.number] || 0, new Date(e.created_at).getTime());\n  }\n}\nconst nowMs = Date.now();\nfor (const issue of openIssues) {\n  const n = issue.number;\n  if (!labelsOf(issue).includes('Building') || !buildingSince[n]) continue;\n  if (nowMs - buildingSince[n] < LOST_AFTER_MIN * 60 * 1000) continue;\n  if (results.some(r => r.issue === n)) continue;                                // handled above\n  if (health && health.busy && health.running && health.running.issue === n) continue;\n  const tag = `<!-- factory-lost:${n}:${buildingSince[n]} -->`;\n  if (!posted(tag)) {\n    call('POST', `/issues/${n}/comments`, { body: `${BOT}${tag}\\n🧱 **Stuck:** the runner lost the task. It has been Building for more than `\n      + `${LOST_AFTER_MIN} minutes, and the runner ${health ? 'is not working on it' : 'does not answer'}. `\n      + 'Set **Approved** to retry, or close the issue to drop it.' });\n  }\n  setState(issue, 'Stuck');\n}\n\n// GitHub calls first, then acks (the IF node after this sends them to different nodes; the\n// GitHub branch runs first, and an error there stops the run before anything is acknowledged).\nreturn steps.filter(s => s.json.kind === 'github').concat(steps.filter(s => s.json.kind === 'ack'));\n"
+      },
+      "id": "ffef860f-619a-5fdf-a770-9020a8352a7e",
+      "name": "Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "notes": "done -> pull request + Your QA, question -> Waiting for you, stuck -> Stuck; lost tasks -> Stuck. GitHub calls first, then acks.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "ea2d834a-344c-5415-aaa4-02d929293b77",
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "github",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bced605b-18f6-515e-b452-7f28272c9b46",
+      "name": "GitHub call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "f0d47fb3-c94e-5244-a1d3-741d585adfb0",
+      "name": "Do GitHub call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        180
+      ],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.runnerUrl }}/results/{{ $json.runId }}/ack",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "238bc236-45c3-5e03-a7da-12917c79d421",
+      "name": "Ack result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        420
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Runner token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get runner results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get runner results": {
+      "main": [
+        [
+          {
+            "node": "Get runner health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get runner health": {
+      "main": [
+        [
+          {
+            "node": "Get open issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open issues": {
+      "main": [
+        [
+          {
+            "node": "Get open pull requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open pull requests": {
+      "main": [
+        [
+          {
+            "node": "Get recent comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent comments": {
+      "main": [
+        [
+          {
+            "node": "Get recent issue events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent issue events": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "GitHub call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub call?": {
+      "main": [
+        [
+          {
+            "node": "Do GitHub call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ack result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
