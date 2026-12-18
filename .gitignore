@@ -1,0 +1,24 @@
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node
+node_modules/
+
+# Python (runner)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets and local config: never commit tokens or API keys
+.env
+.env.*
+*.local.json
+.claude/settings.local.json
+
+# Runner working copies and logs (basic B)
+runner/work/
+runner/logs/
