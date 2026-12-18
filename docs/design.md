@@ -95,7 +95,7 @@ Each rule below is something n8n can check with the GitHub REST API. W1 to W4 ar
 |---|---|---|---|
 | You | write ideas, comment, set `Approved`, merge, close | — | — |
 | n8n | read issues and pull requests, set state labels (except `Approved`, apart from the B case in section 2), comment; in B also open pull requests | push code, merge | Its fine-grained token has only Issues read/write, Pull requests read/write and Contents read. |
-| Runner (B) | clone, create and push `issue-N` | push to `main`, force-push | the ruleset on `main`; its own token (Contents read/write, Issues read-only); `X-Runner-Token` so only n8n can start it |
+| Runner (B) | clone, create and push `issue-N` | push to `main`, force-push | the ruleset on `main`; its own token (Contents read/write, Issues and Pull requests read-only); `X-Runner-Token` so only n8n can start it |
 | Coding agent | edit files, run tests, commit, push `issue-N`, open a pull request | push to `main`, force-push, merge, change labels | deny rules in `.claude/settings.json` and the branch rule on `main` |
 
 **Nothing reaches `main` without review.** A GitHub ruleset on `main` requires a pull request before merging, blocks force pushes and blocks deletion. It has no bypass list, so it applies to the factory's tokens as well. Only you press Merge.
